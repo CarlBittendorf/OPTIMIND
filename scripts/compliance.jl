@@ -28,28 +28,27 @@ function script()
         groupby([:Participant, :Date])
         combine(
             :OverallDayCount => (x -> coalesce(x...)) => :Day,
-            [:CalibrationPhaseEMATriggered, :CalibrationPhaseEMAFinished] .=>
-                (x -> count(!ismissing, x)) .=> [:Triggered, :Finished]
+            Cols(endswith("Triggered")) => ((x...) -> count(!ismissing, vcat(x...))) => :Triggered,
+            Cols(endswith("Finished")) => ((x...) -> count(!ismissing, vcat(x...))) => :Finished
         )
 
-        subset(
-            :Date => ByRow(x -> x >= cutoff),
-            :Day => ByRow(x -> (x <= 3) || (7 < x <= 35))
-        )
+        # use only participants who are still active
+        groupby(:Participant)
+        subset(:Date => (x -> maximum(x; init=cutoff) == Date(now()) - Day(1)))
 
         sort([:Participant, :Date])
 
-        transform(:Day => ByRow(x -> (x <= 3) ? 8 : 4) => :Target)
+        transform(:Day => ByRow(x -> (x <= 3) ? 8 : (4 <= x <= 7) ? 0 : 4) => :Target)
 
         groupby(:Participant)
         combine(
-            :Day => format_days => :Days,
+            [:Day, :Date] => ((days, dates) -> format_days(days[dates .>= cutoff])) => :Days,
             [:Target, :Finished] => ((targets, finishes) -> sum(finishes) / sum(targets)) => :Total,
-            [:Target, :Finished] .=> sum;
-            renamecols=false
+            [:Target, :Date] => ((targets, dates) -> sum(targets[dates .>= cutoff])) => :Target,
+            [:Finished, :Date] => ((finishes, dates) -> sum(finishes[dates .>= cutoff])) => :Finished
         )
 
-        transform([:Target, :Finished] => ByRow((targets, finishes) -> finishes / targets) => :Compliance)
+        transform([:Target, :Finished] => ByRow((target, finished) -> finished / target) => :Compliance)
         sort([:Compliance, :Total])
 
         transform([:Compliance, :Total] .=> ByRow(format_compliance); renamecols=false)

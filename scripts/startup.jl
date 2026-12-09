@@ -21,7 +21,7 @@ function script()
 
         transform(:DateTime => ByRow(Date) => :Date)
 
-        unstack([:Participant, :Date], :Variable, :Value)
+        unstack([:Participant, :Date], :Variable, :Value; combine=last)
 
         "IsStartUpSessionFinished" in names(_) ? _ :
         transform(_, All() => ByRow((x...) -> missing) => :IsStartUpSessionFinished)
@@ -38,7 +38,7 @@ function script()
         )
 
         transform(
-            :IsStartUpSessionFinished => ByRow(x -> ismissing(x) ? false : x);
+            :IsStartUpSessionFinished => ByRow(x -> ismissing(x) ? false : x == 1);
             renamecols=false
         )
         subset(

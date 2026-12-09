@@ -27,7 +27,7 @@ function script()
 
         groupby([:Participant, :Date])
         combine(
-            :OverallDayCount => (x -> coalesce(x...)) => :Day,
+            :OverallDayCount => (x -> coalesce(reverse(x)...)) => :Day,
             Cols(endswith("Triggered")) => ((x...) -> count(!ismissing, vcat(x...))) => :Triggered,
             Cols(endswith("Finished")) => ((x...) -> count(!ismissing, vcat(x...))) => :Finished
         )

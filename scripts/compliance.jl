@@ -38,6 +38,10 @@ function script()
 
         sort([:Participant, :Date])
 
+        transform(
+            :Day => (x -> accumulate((a, b) -> ismissing(b) ? a + 1 : b, x; init=1));
+            renamecols=false
+        )
         transform(:Day => ByRow(x -> (x <= 3) ? 8 : (4 <= x <= 7) ? 0 : 4) => :Target)
 
         groupby(:Participant)
